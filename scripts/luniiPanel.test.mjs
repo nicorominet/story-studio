@@ -84,6 +84,9 @@ test('a recognized Lunii V2 is named with its software, not called damaged or un
   const tree = render(LuniiBanner, { kind: 'readOnly', device: { ...device, firmware: '2.22', metadataVersion: 3, readOnlyReason: 'model' } });
   assert.match(text(tree), /Lunii V2 : lecture seule/);
   assert.match(text(tree), /Lunii V2 \(logiciel 2\.22\) est bien reconnue.*rapatrier tes créations.*pas encore écrire sur ce modèle/);
+  const writable = render(LuniiBanner, { kind: 'v2Experimental', device: { ...device, firmware: '2.22', metadataVersion: 3, state: 'ready' } });
+  assert.match(text(writable), /Lunii V2 : écriture expérimentale/);
+  assert.match(text(writable), /logiciel 2\.22\) est activée.*garde une copie/);
   assert.doesNotMatch(text(tree), /abîmées ou inconnues/);
 });
 

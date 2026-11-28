@@ -5638,6 +5638,28 @@
       "status": "ai-reviewed"
     }
   },
+  "preferences.lunii.v2Writes": {
+    "context": "Préférences > Catalogue : réglage expérimental qui autorise l’écriture sur une Lunii V2.",
+    "en": {
+      "sourceHash": "7d29c812a2f2",
+      "status": "ai-reviewed"
+    },
+    "it": {
+      "sourceHash": "7d29c812a2f2",
+      "status": "ai-reviewed"
+    }
+  },
+  "preferences.lunii.v2WritesDescription": {
+    "context": "Préférences > Catalogue : avertissement sous le réglage d’écriture sur Lunii V2.",
+    "en": {
+      "sourceHash": "65519d476bce",
+      "status": "ai-reviewed"
+    },
+    "it": {
+      "sourceHash": "65519d476bce",
+      "status": "ai-reviewed"
+    }
+  },
   "preferences.export.label": {
     "context": "Préférences > Catalogue : libellé compact, nombre d’exemplaires couverts pour le compteur.",
     "en": {
@@ -8357,6 +8379,28 @@
     },
     "it": {
       "sourceHash": "20733820fd51",
+      "status": "ai-reviewed"
+    }
+  },
+  "lunii.v2ExperimentalTitle": {
+    "context": "Catalogue > panneau Lunii : bandeau quand l’écriture expérimentale sur Lunii V2 est activée.",
+    "en": {
+      "sourceHash": "658feddbc066",
+      "status": "ai-reviewed"
+    },
+    "it": {
+      "sourceHash": "658feddbc066",
+      "status": "ai-reviewed"
+    }
+  },
+  "lunii.v2Experimental": {
+    "context": "Catalogue > panneau Lunii : texte du bandeau d’écriture expérimentale sur Lunii V2.",
+    "en": {
+      "sourceHash": "3005cb49fa5a",
+      "status": "ai-reviewed"
+    },
+    "it": {
+      "sourceHash": "3005cb49fa5a",
       "status": "ai-reviewed"
     }
   },

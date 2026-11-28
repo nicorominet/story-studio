@@ -2,6 +2,7 @@ export const KEYS = Object.freeze({
   ACTIVE_LUNII_ID: 'storyStudio.activeLuniiId',
   LUNII_PANEL_COLLAPSED: 'storyStudio.luniiPanelCollapsed',
   LUNII_PANEL_WIDTH: 'storyStudio.luniiPanelWidth',
+  LUNII_V2_WRITES: 'storyStudio.luniiV2Writes',
   CATALOGUE_FICHE_PANEL_VISIBLE: 'storyStudio.catalogueFichePanelVisible',
   CATALOGUE_STARTUP_PAGE: 'storyStudio.catalogueStartupPage',
   CATALOGUE_FICHE_WIDTH: 'storyStudio.catalogueFicheWidth',

@@ -470,6 +470,8 @@ export function createLuniiDevices(api, settings = { read, write }, timers = glo
     getSnapshot: () => state,
     subscribe: listener => { listeners.add(listener); return () => listeners.delete(listener); },
     reconcile, poll, inspect, selectDevice,
+    // Read every open Lunii again, e.g. after the V2 writing setting changed.
+    reinspect: refreshCatalogueLinks,
     select: (side, ids) => publish({ selection: sideSelection(side, ids) }),
     collapse: value => {
       if (value && state.luniiDevices.some(d => d.state === 'ejected' && d.gone)) {

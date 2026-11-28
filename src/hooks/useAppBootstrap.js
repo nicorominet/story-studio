@@ -13,6 +13,7 @@ import {
 import { applyThemePreference, loadThemePreference, saveThemePreference } from '../store/themePreference';
 import { logger, installGlobalErrorHandlers, setLogLevel } from '../utils/logger';
 import { loadVerboseLoggingPref, verboseLevelName } from '../store/loggingPreference';
+import { applyLuniiV2Writes, loadLuniiV2WritesPref } from '../store/luniiV2Writes.js';
 import { isTauriRuntime } from '../utils/tauriRuntime';
 
 // Codecs des `usePersistentState` ci-dessous. BOOL_CODEC existe aussi en copie
@@ -60,6 +61,8 @@ export function useAppBootstrap() {
     const level = verboseLevelName(verbose);
     setLogLevel(level);
     if (isTauriRuntime()) {
+      // The engine starts with V2 writing off; send the saved choice.
+      applyLuniiV2Writes(loadLuniiV2WritesPref(), invoke).catch(() => {});
       invoke('set_log_level', { level })
         .then(() => {
           logger.info(`boot:verbose-enabled value=${verbose} runtime=tauri ua=${navigator.userAgent.slice(0, 80)}`);

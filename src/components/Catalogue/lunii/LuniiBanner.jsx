@@ -32,6 +32,9 @@ export function LuniiBanner({ kind, device, gestures, repairWaiting = false, mar
       Icon = Lock; tone = 'neutral'; title = t('catalogue:lunii.readOnlyTitle');
       description = reason === 'metadata' ? t('catalogue:lunii.readOnlyMetadata') : t('catalogue:lunii.readOnly');
     }
+  } else if (kind === 'v2Experimental') {
+    Icon = TriangleAlert; tone = 'warning'; title = t('catalogue:lunii.v2ExperimentalTitle');
+    description = t('catalogue:lunii.v2Experimental', { firmware: device.firmware });
   } else if (kind === 'orphans') {
     // D42: an empty or shortened list that a D15 copy explains, or the general case.
     const available = stories => stories.filter(s => !removalPending(marks.get(s.key)));

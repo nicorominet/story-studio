@@ -25,23 +25,7 @@ jobs:
             artifactPath: |
               src-tauri/target/release/bundle/nsis/**/*
               src-tauri/target/release/bundle/msi/**/*
-          - name: Linux x86_64
-            os: ubuntu-22.04
-            cache: linux-x86_64
-            bundles: appimage,deb,rpm
-            artifact: story-studio-linux-x86_64
-            artifactPath: |
-              src-tauri/target/release/bundle/appimage/*.AppImage
-              src-tauri/target/release/bundle/deb/*.deb
-              src-tauri/target/release/bundle/rpm/*.rpm
-          - name: macOS ARM64
-            os: macos-15
-            cache: macos-arm64
-            bundles: app,dmg
-            artifact: story-studio-macos-arm64
-            artifactPath: |
-              src-tauri/target/release/bundle/macos/**/*
-              src-tauri/target/release/bundle/dmg/**/*
+        # TEST BUILD ONLY (branch test-build-v2-write): Windows only.
 
     steps:
       - uses: actions/checkout@v5
@@ -125,8 +109,15 @@ jobs:
       - name: Prepare native platform tools
         run: node scripts/prepare-platform-tools.mjs
 
-      - name: Build and validate Piper runtime
-        run: npm run build:piper-runtime
+      # TEST BUILD ONLY: github.com/microsoft/onnxruntime returns 404, so the
+      # Piper runtime cannot be built. Ship an empty placeholder instead; Piper
+      # voice generation will not work in this installer.
+      - name: Piper runtime placeholder (test build, no Piper voices)
+        shell: bash
+        run: |
+          mkdir -p src-tauri/tools/windows-x86_64/piper
+          echo "Test build without Piper runtime (onnxruntime source unavailable)." \
+            > src-tauri/tools/windows-x86_64/piper/README.txt
 
       - name: Check version consistency
         run: npm run check:version

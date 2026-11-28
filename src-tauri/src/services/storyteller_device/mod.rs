@@ -189,14 +189,17 @@ impl Inventory {
     /// `writable` comes from `Volumes::writable` (statvfs `ST_RDONLY` on
     /// POSIX, `FILE_READ_ONLY_VOLUME` on Windows). The firmware version is never
     /// a cause: any `.md` v6/v7 with valid public fields is writable. A dirty
-    /// FAT bit is not a cause either (D34).
-    pub(crate) fn read_only_cause(&self, writable: bool) -> Option<ReadOnlyCause> {
+    /// FAT bit is not a cause either (D34). A Lunii V2 is a cause unless the
+    /// experimental setting allows writing to it (`v2_writes`).
+    pub(crate) fn read_only_cause(&self, writable: bool, v2_writes: bool) -> Option<ReadOnlyCause> {
         if !writable {
             Some(ReadOnlyCause::Volume)
-        } else if self.metadata.read_only == Some(Error::UnsupportedModel) {
-            Some(ReadOnlyCause::Model)
-        } else if self.metadata.read_only.is_some() {
-            Some(ReadOnlyCause::Metadata)
+        } else if let Some(error) = self.metadata.write_refusal(v2_writes) {
+            Some(if error == Error::UnsupportedModel {
+                ReadOnlyCause::Model
+            } else {
+                ReadOnlyCause::Metadata
+            })
         } else if self.playlist_state == PlaylistState::Unavailable {
             Some(ReadOnlyCause::Unavailable)
         } else {

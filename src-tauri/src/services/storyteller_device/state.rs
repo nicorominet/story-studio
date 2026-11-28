@@ -624,7 +624,7 @@ impl Device {
             return Err(Error::ReadOnly);
         }
         let metadata = read::metadata(&self.root)?;
-        if let Some(e) = metadata.read_only {
+        if let Some(e) = metadata.write_refusal(self.v2_writes()) {
             return Err(e);
         }
         self.backup(metadata.serial().ok_or(Error::InvalidMetadata)?)
@@ -648,7 +648,7 @@ impl Device {
             return Err(Error::ReadOnly);
         }
         let metadata = read::metadata(&self.root)?;
-        if let Some(e) = metadata.read_only {
+        if let Some(e) = metadata.write_refusal(self.v2_writes()) {
             return Err(e);
         }
         self.backup(metadata.serial().ok_or(Error::InvalidMetadata)?)

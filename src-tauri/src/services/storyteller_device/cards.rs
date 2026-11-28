@@ -356,7 +356,7 @@ impl Device {
             return Err(Error::FutureCard);
         }
         safe(&self.root, true)?;
-        if let Some(error) = read::metadata(&self.root)?.read_only {
+        if let Some(error) = read::metadata(&self.root)?.write_refusal(self.v2_writes()) {
             return Err(error);
         }
         validate(&card)?;

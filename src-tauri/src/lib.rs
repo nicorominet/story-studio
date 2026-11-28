@@ -364,6 +364,7 @@ pub fn run() {
             commands::lunii_device::lunii_device_list,
             commands::lunii_device::lunii_device_open,
             commands::lunii_device::lunii_device_inspect,
+            commands::lunii_device::lunii_set_v2_writes,
             commands::lunii_device::lunii_device_send,
             commands::lunii_device::lunii_device_cancel,
             commands::lunii_device::lunii_device_remove,

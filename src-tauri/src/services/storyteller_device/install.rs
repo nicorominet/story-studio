@@ -237,7 +237,7 @@ impl Device {
         if !volumes.writable(&self.root)? {
             return Err(Error::ReadOnly);
         }
-        if let Some(error) = read::metadata(&self.root)?.read_only {
+        if let Some(error) = read::metadata(&self.root)?.write_refusal(self.v2_writes()) {
             return Err(error);
         }
         if read::recovery(&self.root)?.is_some_and(RecoveryState::requires_restore) {

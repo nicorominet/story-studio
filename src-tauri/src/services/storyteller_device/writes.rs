@@ -90,6 +90,8 @@ pub(crate) struct Device {
     pub(super) backups: PathBuf,
     backup_depth: std::sync::atomic::AtomicUsize,
     backup_taken: std::sync::atomic::AtomicBool,
+    /// Experimental setting: a recognized Lunii V2 may be written.
+    v2_writes: bool,
     #[cfg(test)]
     pub(super) fail_at: Option<usize>,
     #[cfg(test)]
@@ -121,6 +123,14 @@ pub(crate) struct Device {
 impl Device {
     /// `app_data` is the application-data directory resolved by the future host,
     /// never a frontend-supplied arbitrary device-relative backup destination.
+    /// Off by default: only the experimental setting turns it on.
+    pub(crate) fn with_v2_writes(mut self, enabled: bool) -> Self {
+        self.v2_writes = enabled;
+        self
+    }
+    pub(crate) fn v2_writes(&self) -> bool {
+        self.v2_writes
+    }
     pub(crate) fn open(root: &Path, app_data: &Path) -> Result<Self> {
         let _guard = platform::access_guard();
         safe(root, true)?;
@@ -141,6 +151,7 @@ impl Device {
             backups,
             backup_depth: std::sync::atomic::AtomicUsize::new(0),
             backup_taken: std::sync::atomic::AtomicBool::new(false),
+            v2_writes: false,
             #[cfg(test)]
             fail_at: None,
             #[cfg(test)]
@@ -247,7 +258,7 @@ impl Device {
             return Err(Error::ReadOnly);
         }
         let metadata = read::metadata(&self.root)?;
-        if let Some(e) = metadata.read_only {
+        if let Some(e) = metadata.write_refusal(self.v2_writes) {
             return Err(e);
         }
         if matches!(action, Action::RestorePlaylist) {

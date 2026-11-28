@@ -2137,6 +2137,83 @@ pub(crate) fn v2_md(serial: [u8; 8]) -> Vec<u8> {
     md
 }
 pub(crate) const V2_SERIAL: [u8; 8] = [0x00, 0x12, 0x34, 0x56, 0x78, 0x90, 0x12, 0x34];
+/// Same, with a key block that hides a chosen device key: the block is
+/// produced by enciphering, never by the derivation under test. Returns the
+/// `.md` and the key words the device would use (halves swapped, LE words).
+pub(crate) fn v2_md_with_key() -> (Vec<u8>, [u32; 4]) {
+    use crate::support::xxtea;
+    let plain: Vec<u8> = (0..0x100u32).map(|i| (i * 37 + 11) as u8).collect();
+    let mut md = v2_md(V2_SERIAL);
+    md[0x100..].copy_from_slice(&xxtea::encipher_prefix(&plain, &xxtea::common_key()));
+    let mut key = [0; 16];
+    key[..8].copy_from_slice(&plain[8..16]);
+    key[8..].copy_from_slice(&plain[..8]);
+    (md, xxtea::key_from_le(&key))
+}
+
+#[test]
+fn lunii_v2_device_key_comes_from_the_md_block_and_never_from_a_v3() {
+    let f = Fixture::new();
+    assert_eq!(
+        Metadata::read_v2_material(&f.root).err(),
+        Some(Error::UnknownFormat)
+    );
+    let (md, key) = v2_md_with_key();
+    fs::write(f.root.join(".md"), &md).unwrap();
+    let (metadata, derived, fingerprint) = Metadata::read_v2_material(&f.root).unwrap();
+    assert!(metadata.is_v2());
+    assert_eq!(derived, key);
+    // Another key block is another device.
+    let mut other = md.clone();
+    other[0x1FF] ^= 1;
+    fs::write(f.root.join(".md"), other).unwrap();
+    assert_ne!(Metadata::read_v2_material(&f.root).unwrap().2, fingerprint);
+}
+
+#[test]
+fn lunii_v2_becomes_writable_only_with_the_experimental_setting() {
+    let f = Fixture::new();
+    let (md, _) = v2_md_with_key();
+    fs::write(f.root.join(".md"), md).unwrap();
+    let inventory = f.inventory();
+    assert_eq!(
+        inventory.metadata.write_refusal(false),
+        Some(Error::UnsupportedModel)
+    );
+    assert_eq!(inventory.metadata.write_refusal(true), None);
+    assert_eq!(
+        inventory.read_only_cause(true, false),
+        Some(ReadOnlyCause::Model)
+    );
+    assert_eq!(inventory.read_only_cause(true, true), None);
+    assert_eq!(
+        inventory.read_only_cause(false, true),
+        Some(ReadOnlyCause::Volume)
+    );
+    let before = fs::read(f.root.join(".pi")).unwrap();
+    assert_eq!(
+        f.device().apply(Action::Reorder(vec![B, A])),
+        Err(Error::UnsupportedModel)
+    );
+    assert_eq!(fs::read(f.root.join(".pi")).unwrap(), before);
+    f.device()
+        .with_v2_writes(true)
+        .apply(Action::Reorder(vec![B, A]))
+        .unwrap();
+    assert_eq!(read::playlist(&f.root).unwrap(), vec![B, A]);
+    // The setting never unlocks a damaged or unknown `.md`.
+    let mut damaged = v2_md(V2_SERIAL);
+    damaged[17] = 0x3A;
+    fs::write(f.root.join(".md"), damaged).unwrap();
+    assert_eq!(
+        f.device().with_v2_writes(true).apply(Action::Remove(A)),
+        Err(Error::InvalidMetadata)
+    );
+    assert_eq!(
+        f.inventory().metadata.write_refusal(true),
+        Some(Error::InvalidMetadata)
+    );
+}
 
 #[test]
 fn lunii_v2_is_recognized_listed_and_kept_read_only() {
@@ -2153,9 +2230,12 @@ fn lunii_v2_is_recognized_listed_and_kept_read_only() {
         .stories
         .iter()
         .any(|s| s.uuid == Some(A) && s.listed));
-    assert_eq!(inventory.read_only_cause(true), Some(ReadOnlyCause::Model));
     assert_eq!(
-        inventory.read_only_cause(false),
+        inventory.read_only_cause(true, false),
+        Some(ReadOnlyCause::Model)
+    );
+    assert_eq!(
+        inventory.read_only_cause(false, false),
         Some(ReadOnlyCause::Volume)
     );
     for action in [
@@ -2239,7 +2319,7 @@ fn lunii_v2_metadata_with_wrong_size_or_fields_is_refused() {
         assert_eq!(inventory.metadata.read_only, Some(error));
         assert_eq!(inventory.metadata.serial(), None);
         assert_eq!(
-            inventory.read_only_cause(true),
+            inventory.read_only_cause(true, false),
             Some(ReadOnlyCause::Metadata)
         );
         assert_eq!(f.device().apply(Action::Remove(A)), Err(error));

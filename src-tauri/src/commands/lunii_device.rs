@@ -119,11 +119,22 @@ fn reserve(app: &tauri::AppHandle, id: &str) -> Result<Reservation> {
         id: id.into(),
     })
 }
+/// Experimental "write to a Lunii V2" setting. Off at every start: the
+/// interface sends the saved preference once it has loaded it.
+static V2_WRITES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+fn v2_writes() -> bool {
+    V2_WRITES.load(std::sync::atomic::Ordering::SeqCst)
+}
+#[tauri::command]
+pub fn lunii_set_v2_writes(enabled: bool) {
+    V2_WRITES.store(enabled, std::sync::atomic::Ordering::SeqCst);
+    log::info!(target: "lunii_device", "experimental Lunii V2 writes: {enabled}");
+}
 fn device(app: &tauri::AppHandle, id: &str) -> Result<Device> {
     let root = entry(app, id)?.volume.root.ok_or_else(gone)?;
     let data = app.path().app_data_dir().map_err(failure)?;
     std::fs::create_dir_all(&data).map_err(failure)?;
-    Device::open(&root, &data).map_err(Into::into)
+    Ok(Device::open(&root, &data)?.with_v2_writes(v2_writes()))
 }
 async fn run<T: Send + 'static>(
     app: tauri::AppHandle,
@@ -372,7 +383,7 @@ fn inspect_mode(
         .collect::<Option<Vec<_>>>()
         .is_some_and(|ids| device.list_lost(&backup_lists, &ids, &listed));
     let writable = NativeVolumes.writable(&device.root).unwrap_or(false);
-    let read_only = inventory.read_only_cause(writable);
+    let read_only = inventory.read_only_cause(writable, v2_writes());
     let mut state = if inventory.metadata.version == 1 {
         "unsupported"
     } else if inventory.playlist_state == driver::PlaylistState::Damaged {
@@ -395,13 +406,15 @@ fn inspect_mode(
     }
     if read_only.is_some() {
         banners.push("readOnly");
+    } else if inventory.metadata.is_v2() {
+        banners.push("v2Experimental");
     }
     // D45: a stale duplicate is not a story the child misses; its row says so.
     if orphans.iter().any(|o| o["duplicateOfListed"] != true) {
         banners.push("orphans");
     }
     let refusal = if writable {
-        inventory.metadata.read_only
+        inventory.metadata.write_refusal(v2_writes())
     } else {
         Some(driver::Error::ReadOnly)
     };

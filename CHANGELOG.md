@@ -10,6 +10,12 @@ public version; this file stays as the concise project history.
 
 ## [Unreleased]
 
+### Added
+
+- Experimental: Story Studio can write to a Lunii V2 (send, remove, reorder, hide and name stories) once
+  "Write to a Lunii V2 (experimental)" is turned on in the Catalogue preferences. It is off by default and has
+  been tested on firmware 2.22 only; the device's `.md` is never written.
+
 ### Fixed
 
 - A connected Lunii V2 (firmware 2.x) is now recognized as such, with its software version, instead of being
